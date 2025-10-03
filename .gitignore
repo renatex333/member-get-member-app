@@ -132,8 +132,8 @@ flutter_application/android/local.properties
 flutter_application/lib/firebase_options.dart
 
 # Variáveis de ambiente (para funções serverless)
-functions/.env
-
+flutter_application/functions/.env
+flutter_application/functions/service-account-key.json
 # Outros arquivos sensíveis comuns
 *.keystore
 *.jks
