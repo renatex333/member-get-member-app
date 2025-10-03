@@ -2,6 +2,7 @@ import {VertexAI} from "@google-cloud/vertexai";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -135,4 +136,40 @@ export const queryDataAgent = onCall(async (request) => {
     logger.error("Erro no Agente de IA:", error);
     throw new HttpsError("internal", "Ocorreu um erro ao processar sua pergunta.");
   }
+});
+
+export const getDashboardMetrics = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Você precisa estar logado.");
+  }
+
+  const usersSnapshot = await db.collection("users").get();
+  let totalReferrals = 0;
+  usersSnapshot.forEach((doc) => {
+    totalReferrals += (doc.data().referralsCount || 0);
+  });
+
+  return { totalReferrals: totalReferrals };
+});
+
+// Esta função vai rodar a cada 60 minutos
+export const calculateLeaderboard = onSchedule("every 60 minutes", async (event) => {
+  const usersSnapshot = await db.collection("users").get();
+  if (usersSnapshot.empty) {
+    return;
+  }
+
+  const counts = usersSnapshot.docs.map(doc => doc.data().referralsCount || 0);
+  counts.sort((a, b) => b - a); // Ordena do maior para o menor
+
+  const top1PercentIndex = Math.floor(counts.length * 0.01);
+  const threshold = counts[top1PercentIndex] || 0;
+
+  // Salva o limiar em um documento separado para fácil acesso
+  await db.collection("metrics").doc("leaderboard").set({
+    top1PercentThreshold: threshold,
+    lastUpdated: new Date(),
+  });
+
+  logger.info(`Limiar do Top 1% atualizado para: ${threshold}`);
 });
