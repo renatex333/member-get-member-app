@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 
 // Um modelo simples para representar cada mensagem no chat
 class ChatMessage {
@@ -58,7 +59,7 @@ class _AiAgentScreenState extends State<AiAgentScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI Data Agent'),
+        title: const Text('Cognos AI Agent'),
       ),
       body: Column(
         children: [
@@ -77,7 +78,12 @@ class _AiAgentScreenState extends State<AiAgentScreen> {
                         color: message.isUser ? Colors.deepPurpleAccent : Colors.grey[800],
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: Text(message.text, style: const TextStyle(color: Colors.white)),
+                      child: MarkdownBody(
+                        data: message.text,
+                        styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
+                          p: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.white),
+                        ),
+                      ),
                     ),
                   ),
                 );

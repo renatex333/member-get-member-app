@@ -24,15 +24,6 @@ class DashboardScreen extends ConsumerWidget {
         title: const Text('Dashboard'),
         actions: [
             IconButton(
-                icon: const Icon(Icons.smart_toy_outlined),
-                tooltip: 'AI Agent',
-                onPressed: () {
-                    Navigator.of(context).push(
-                    MaterialPageRoute(builder: (context) => const AiAgentScreen()),
-                    );
-                },
-            ),
-            IconButton(
                 icon: const Icon(Icons.logout),
                 onPressed: () {
                 // A lógica de logout permanece a mesma, usando o authRepositoryProvider.
@@ -102,7 +93,7 @@ class DashboardScreen extends ConsumerWidget {
                             },
                             )
                         ],
-                        ),
+                      ),
                     ),
                     ),
                     const SizedBox(height: 32),
@@ -122,6 +113,39 @@ class DashboardScreen extends ConsumerWidget {
                         subtitle: const Text('Convide mais amigos!'),
                       ),
                     ),
+                    Card(
+                    elevation: 4,
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (context) => const AiAgentScreen()),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Row(
+                          children: [
+                            Icon(Icons.smart_toy_outlined, color: Colors.deepPurpleAccent, size: 32),
+                            const SizedBox(width: 16),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    "Cognos AI",
+                                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                                  ),
+                                  Text("Converse com seus dados de crescimento."),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.arrow_forward_ios, size: 16),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
                 ],
                 ),
             );
