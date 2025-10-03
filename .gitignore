@@ -120,3 +120,20 @@ app.*.symbols
 
 # VSCode
 .vscode
+
+# Firebase
+flutter_application/android/app/google-services.json
+flutter_application/ios/Runner/GoogleService-Info.plist
+
+# Arquivos de configuração locais
+flutter_application/android/local.properties
+
+# Arquivos de opções do Firebase gerados pelo FlutterFire CLI
+flutter_application/lib/firebase_options.dart
+
+# Variáveis de ambiente (para funções serverless)
+functions/.env
+
+# Outros arquivos sensíveis comuns
+*.keystore
+*.jks
