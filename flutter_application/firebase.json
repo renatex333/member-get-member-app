@@ -1,0 +1,40 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "elo-app-challenge",
+          "appId": "1:375562254263:android:853942785b306b20a09a32",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "elo-app-challenge",
+          "configurations": {
+            "ios": "1:375562254263:ios:563a721ed0bc5f35a09a32",
+            "macos": "1:375562254263:ios:563a721ed0bc5f35a09a32",
+            "web": "1:375562254263:web:79d24d006031a6a8a09a32",
+            "windows": "1:375562254263:web:4abf17d2d5fc661aa09a32"
+          }
+        }
+      }
+    }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ],
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" run build"
+      ]
+    }
+  ]
+}
