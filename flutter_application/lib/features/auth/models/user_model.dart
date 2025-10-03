@@ -4,6 +4,7 @@ class UserModel {
   final String email;
   final String referralCode;
   final int points;
+  final int referralsCount;
 
   UserModel({
     required this.uid,
@@ -11,6 +12,7 @@ class UserModel {
     required this.email,
     required this.referralCode,
     this.points = 0,
+    this.referralsCount = 0,
   });
 
   // Método para converter os dados do Firestore (Map) para nosso objeto UserModel
@@ -21,6 +23,7 @@ class UserModel {
       email: map['email'] ?? '',
       referralCode: map['referralCode'] ?? '',
       points: map['points'] ?? 0,
+      referralsCount: map['referralsCount'] ?? 0,
     );
   }
 
@@ -32,6 +35,7 @@ class UserModel {
       'email': email,
       'referralCode': referralCode,
       'points': points,
+      'referralsCount': referralsCount,
     };
   }
 }

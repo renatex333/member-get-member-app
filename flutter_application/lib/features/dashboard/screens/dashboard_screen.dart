@@ -114,7 +114,14 @@ class DashboardScreen extends ConsumerWidget {
                             title: Text('${user.points} Pontos'),
                             subtitle: const Text('Continue indicando para ganhar mais!'),
                         ),
-                        ),
+                    ),
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.people, color: Colors.green),
+                        title: Text('${user.referralsCount} Amigos Convidados'),
+                        subtitle: const Text('Convide mais amigos!'),
+                      ),
+                    ),
                 ],
                 ),
             );
