@@ -3,10 +3,14 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // Provider para a instância do FirebaseAuth
-final firebaseAuthProvider = Provider<FirebaseAuth>((ref) => FirebaseAuth.instance);
+final firebaseAuthProvider = Provider<FirebaseAuth>(
+  (ref) => FirebaseAuth.instance,
+);
 
 // Provider para o Firestore
-final firestoreProvider = Provider<FirebaseFirestore>((ref) => FirebaseFirestore.instance);
+final firestoreProvider = Provider<FirebaseFirestore>(
+  (ref) => FirebaseFirestore.instance,
+);
 
 // Provider para o nosso repositório
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
@@ -21,7 +25,6 @@ final authStateChangesProvider = StreamProvider<User?>((ref) {
   return ref.watch(authRepositoryProvider).authStateChanges;
 });
 
-
 class AuthRepository {
   final FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _firestore;
@@ -34,7 +37,10 @@ class AuthRepository {
   // Método de Login
   Future<void> signInWithEmailAndPassword(String email, String password) async {
     try {
-      await _firebaseAuth.signInWithEmailAndPassword(email: email, password: password);
+      await _firebaseAuth.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
     } on FirebaseAuthException catch (e) {
       // Aqui você pode tratar erros específicos (senha errada, usuário não encontrado)
       throw Exception(e.message);
@@ -60,7 +66,8 @@ class AuthRepository {
       }
 
       // 2. Cria o código de indicação (lógica simples por enquanto)
-      final referralCode = '${name.toUpperCase().substring(0, 4)}${user.uid.substring(0, 4)}';
+      final referralCode =
+          '${name.toUpperCase().substring(0, 4)}${user.uid.substring(0, 4)}';
 
       // 3. Salva os dados no Firestore
       await _firestore.collection('users').doc(user.uid).set({
@@ -69,7 +76,6 @@ class AuthRepository {
         'email': email,
         'referralCode': referralCode,
       });
-
     } on FirebaseAuthException catch (e) {
       throw Exception(e.message);
     }

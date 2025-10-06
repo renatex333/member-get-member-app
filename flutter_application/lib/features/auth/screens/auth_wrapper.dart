@@ -24,9 +24,12 @@ class AuthWrapper extends ConsumerWidget {
         return const LoginScreen();
       },
       // Enquanto o estado está carregando (verificando o token), mostre um loading
-      loading: () => const Scaffold(body: Center(child: SpinKitFadingCube(color: Colors.deepPurpleAccent))),
+      loading: () => const Scaffold(
+        body: Center(child: SpinKitFadingCube(color: Colors.deepPurpleAccent)),
+      ),
       // Se der algum erro na verificação, mostre uma tela de erro
-      error: (err, stack) => Scaffold(body: Center(child: Text(err.toString()))),
+      error: (err, stack) =>
+          Scaffold(body: Center(child: Text(err.toString()))),
     );
   }
 }

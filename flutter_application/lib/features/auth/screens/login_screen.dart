@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_application/features/auth/repository/auth_repository.dart';
-import 'package:flutter_application/features/auth/screens/signup_screen.dart'; // Importa a tela de cadastro
+import 'package:flutter_application/features/auth/screens/signup_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -33,7 +33,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Logo (pode ser um Icon ou uma Image)
-                const Icon(Icons.group_add, size: 80, color: Colors.deepPurpleAccent),
+                const Icon(
+                  Icons.group_add,
+                  size: 80,
+                  color: Colors.deepPurpleAccent,
+                ),
                 const SizedBox(height: 48),
 
                 // Campo de E-mail
@@ -67,15 +71,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onPressed: () async {
                     try {
                       // Usando o ref para ler o provider e chamar o método de signIn
-                      await ref.read(authRepositoryProvider).signInWithEmailAndPassword(
-                        _emailController.text.trim(),
-                        _passwordController.text.trim(),
-                      );
+                      await ref
+                          .read(authRepositoryProvider)
+                          .signInWithEmailAndPassword(
+                            _emailController.text.trim(),
+                            _passwordController.text.trim(),
+                          );
                       // A navegação agora é automática por causa do AuthWrapper!
                     } catch (e) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(e.toString())),
-                      );
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(e.toString())));
                     }
                   },
                   child: const Text('ENTRAR'),
@@ -86,7 +92,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 TextButton(
                   onPressed: () {
                     Navigator.of(context).push(
-                       MaterialPageRoute(builder: (context) => const SignupScreen()),
+                      MaterialPageRoute(
+                        builder: (context) => const SignupScreen(),
+                      ),
                     );
                   },
                   child: const Text('Não tem uma conta? Cadastre-se'),

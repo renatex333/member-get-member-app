@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_application/features/auth/repository/auth_repository.dart';
 import 'package:flutter_application/features/dashboard/providers/user_providers.dart';
@@ -9,224 +8,267 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_application/features/dashboard/providers/metrics_provider.dart';
 import 'package:flutter/services.dart';
 
-
-
-// 1. Transforme o widget em um "ConsumerWidget" para ter acesso ao "ref" do Riverpod.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   @override
-  // 2. O método build agora recebe um "WidgetRef ref", que usamos para "ouvir" os providers.
   Widget build(BuildContext context, WidgetRef ref) {
-
-    // 3. "Assista" ao provider que busca os dados do usuário atual. 
-    //    A variável "userProvider" conterá o estado da busca (carregando, sucesso ou erro).
+    // A variável "userProvider" conterá o estado da busca (carregando, sucesso ou erro).
     final userProvider = ref.watch(currentUserProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dashboard'),
         actions: [
-            IconButton(
-                icon: const Icon(Icons.logout),
-                onPressed: () {
-                // A lógica de logout permanece a mesma, usando o authRepositoryProvider.
-                ref.read(authRepositoryProvider).signOut();
-                },
-            ),
-            ],
-        ),
-        // 4. Usamos o método ".when()" para construir a UI de acordo com o estado do userProvider.
-        body: userProvider.when(
-            // -------------- SUCESSO --------------
-            // Este bloco é executado quando os dados do Firestore chegam com sucesso.
-            // A variável "user" contém nosso UserModel.
-            data: (user) {
-              final metricsProvider = ref.watch(dashboardMetricsProvider);
-              final leaderboardStream = ref.watch(leaderboardProvider);
-            if (user == null) {
-                return const Center(child: Text("Não foi possível carregar os dados do usuário."));
-            }
-            // A UI principal do seu dashboard
-            return Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: SingleChildScrollView(
-                child: Column(
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () {
+              ref.read(authRepositoryProvider).signOut();
+            },
+          ),
+        ],
+      ),
+      body: userProvider.when(
+        data: (user) {
+          final metricsProvider = ref.watch(dashboardMetricsProvider);
+          final leaderboardStream = ref.watch(leaderboardProvider);
+          if (user == null) {
+            return const Center(
+              child: Text("Não foi possível carregar os dados do usuário."),
+            );
+          }
+          // A UI principal do seu dashboard
+          return Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: SingleChildScrollView(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                    Text(
-                    // Usamos o nome real do usuário!
+                  Text(
                     'Bem-vindo, ${user.name}!',
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
                     ),
-                    leaderboardStream.when(
-                      data: (snapshot) {
-                        if (snapshot.exists) {
-                          final threshold = snapshot.data() as Map<String, dynamic>;
-                          final top1Percent = threshold['top1PercentThreshold'] ?? 0;
-                          // Condição: ter mais indicações que o limiar E ter pelo menos 1 indicação
-                          if (user.referralsCount >= top1Percent && user.referralsCount > 0) {
-                            return Card(
-                              color: Colors.amber,
-                              child: Padding(
-                                padding: const EdgeInsets.all(12.0),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.military_tech, color: Colors.black87),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      "Você é um Super-Indicador!",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.black87,
-                                        fontSize: 16
-                                      ),
+                  ),
+                  leaderboardStream.when(
+                    data: (snapshot) {
+                      if (snapshot.exists) {
+                        final threshold =
+                            snapshot.data() as Map<String, dynamic>;
+                        final top1Percent =
+                            threshold['top1PercentThreshold'] ?? 0;
+                        // Condição: ter mais indicações que o limiar E ter pelo menos 1 indicação
+                        if (user.referralsCount >= top1Percent &&
+                            user.referralsCount > 0) {
+                          return Card(
+                            color: Colors.amber,
+                            child: Padding(
+                              padding: const EdgeInsets.all(12.0),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.military_tech,
+                                    color: Colors.black87,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    "Você é um Super-Indicador!",
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.black87,
+                                      fontSize: 16,
                                     ),
-                                  ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+                      }
+                      return const SizedBox.shrink();
+                    },
+                    loading: () => const SizedBox.shrink(),
+                    error: (err, stack) => const SizedBox.shrink(),
+                  ),
+                  metricsProvider.when(
+                    data: (metrics) {
+                      final myReferrals = user.referralsCount.toDouble();
+                      final totalReferrals = (metrics['totalReferrals'] as int)
+                          .toDouble();
+                      final otherReferrals = totalReferrals - myReferrals;
+
+                      return Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Column(
+                            children: [
+                              const Text(
+                                "Minha Contribuição",
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
-                            );
-                          }
-                        }
-                        return const SizedBox.shrink(); // Não mostra nada se não for
-                      },
-                      loading: () => const SizedBox.shrink(),
-                      error: (err, stack) => const SizedBox.shrink(),
-                    ),
-                    metricsProvider.when(
-                    data: (metrics) {
-                    final myReferrals = user.referralsCount.toDouble();
-                    final totalReferrals = (metrics['totalReferrals'] as int).toDouble();
-                    final otherReferrals = totalReferrals - myReferrals;
-
-                    return Card(
-                        child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Column(
-                            children: [
-                            const Text("Minha Contribuição", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 20),
-                            SizedBox(
+                              const SizedBox(height: 20),
+                              SizedBox(
                                 height: 150,
                                 child: PieChart(
-                                PieChartData(
+                                  PieChartData(
                                     sections: [
-                                    PieChartSectionData(
+                                      PieChartSectionData(
                                         color: Colors.deepPurpleAccent,
                                         value: myReferrals,
                                         title: '${myReferrals.toInt()}',
                                         radius: 50,
-                                        titleStyle: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-                                    ),
-                                    PieChartSectionData(
+                                        titleStyle: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      PieChartSectionData(
                                         color: Colors.grey.shade800,
-                                        value: otherReferrals > 0 ? otherReferrals : 0.1, // Evita erro se for 0
+                                        value: otherReferrals > 0
+                                            ? otherReferrals
+                                            : 0.1, // Evita erro se for 0
                                         title: '',
                                         radius: 50,
-                                    ),
+                                      ),
                                     ],
                                     centerSpaceRadius: 40,
+                                  ),
                                 ),
-                                ),
-                            ),
-                            const SizedBox(height: 20),
-                            Row(
+                              ),
+                              const SizedBox(height: 20),
+                              Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                    Indicator(color: Colors.deepPurpleAccent, text: 'Minhas Indicações'),
-                                    const SizedBox(width: 16),
-                                    Indicator(color: Colors.grey.shade800, text: 'Outras Indicações'),
+                                  Indicator(
+                                    color: Colors.deepPurpleAccent,
+                                    text: 'Minhas Indicações',
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Indicator(
+                                    color: Colors.grey.shade800,
+                                    text: 'Outras Indicações',
+                                  ),
                                 ],
-                            ),
+                              ),
                             ],
+                          ),
                         ),
-                        ),
-                    );
+                      );
                     },
-                    loading: () => const Center(child: CircularProgressIndicator()),
-                    error: (err, stack) => const SizedBox(), // Esconde se der erro
-                ),
-                const SizedBox(height: 16),
-                    const SizedBox(height: 32),
-                    Card(
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
+                    error: (err, stack) => const SizedBox(),
+                  ),
+                  const SizedBox(height: 16),
+                  const SizedBox(height: 32),
+                  Card(
                     elevation: 4,
                     child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Column(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                            const Text(
+                          const Text(
                             'Seu Código de Indicação',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
                             ),
-                            const SizedBox(height: 16),
-                            Container(
+                          ),
+                          const SizedBox(height: 16),
+                          Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(8),
+                              color: Colors.black.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                                // Usamos o código de indicação real!
-                                user.referralCode,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 2),
+                              user.referralCode,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 2,
+                              ),
                             ),
-                            ),
-                            const SizedBox(height: 16),
-                            ElevatedButton.icon(
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
                             icon: const Icon(Icons.content_copy),
                             label: const Text('COMPARTILHAR CÓDIGO'),
                             style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                backgroundColor: Colors.deepPurpleAccent,
-                                foregroundColor: Colors.white),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              backgroundColor: Colors.deepPurpleAccent,
+                              foregroundColor: Colors.white,
+                            ),
                             onPressed: () {
-                                Clipboard.setData(ClipboardData(text: 'Use meu código de indicação para entrar no app: ${user.referralCode} - Baixe agora! [link_do_app]'));
+                              Clipboard.setData(
+                                ClipboardData(
+                                  text:
+                                      'Use meu código de indicação para entrar no app: ${user.referralCode} - Baixe agora! [link_do_app]',
+                                ),
+                              );
 
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Código copiado para a área de transferência!'),
-                                    backgroundColor: Colors.green, // Um toque visual de sucesso
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Código copiado para a área de transferência!',
                                   ),
-                                );
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
                             },
-                            )
+                          ),
                         ],
                       ),
                     ),
-                    ),
-                    const SizedBox(height: 32),
-                    const Text('Suas Recompensas', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 16),
-                    Card(
-                        child: ListTile(
-                            leading: const Icon(Icons.star, color: Colors.amber),
-                            title: Text('${user.points} Pontos'),
-                            subtitle: const Text('Continue indicando para ganhar mais!'),
-                        ),
-                    ),
-                    Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.people, color: Colors.green),
-                        title: Text('${user.referralsCount} Amigos Convidados'),
-                        subtitle: const Text('Convide mais amigos!'),
+                  ),
+                  const SizedBox(height: 32),
+                  const Text(
+                    'Suas Recompensas',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 16),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.star, color: Colors.amber),
+                      title: Text('${user.points} Pontos'),
+                      subtitle: const Text(
+                        'Continue indicando para ganhar mais!',
                       ),
                     ),
-                    Card(
+                  ),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.people, color: Colors.green),
+                      title: Text('${user.referralsCount} Amigos Convidados'),
+                      subtitle: const Text('Convide mais amigos!'),
+                    ),
+                  ),
+                  Card(
                     elevation: 4,
                     child: InkWell(
                       onTap: () {
                         Navigator.of(context).push(
-                          MaterialPageRoute(builder: (context) => const AiAgentScreen()),
+                          MaterialPageRoute(
+                            builder: (context) => const AiAgentScreen(),
+                          ),
                         );
                       },
                       child: Padding(
                         padding: const EdgeInsets.all(16.0),
                         child: Row(
                           children: [
-                            Icon(Icons.smart_toy_outlined, color: Colors.deepPurpleAccent, size: 32),
+                            Icon(
+                              Icons.smart_toy_outlined,
+                              color: Colors.deepPurpleAccent,
+                              size: 32,
+                            ),
                             const SizedBox(width: 16),
                             const Expanded(
                               child: Column(
@@ -234,9 +276,14 @@ class DashboardScreen extends ConsumerWidget {
                                 children: [
                                   Text(
                                     "Cognos AI",
-                                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
-                                  Text("Converse com seus dados de crescimento."),
+                                  Text(
+                                    "Converse com seus dados de crescimento.",
+                                  ),
                                 ],
                               ),
                             ),
@@ -248,37 +295,37 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 24),
                 ],
-                ),
+              ),
             ),
           );
-
-            },
-            // -------------- CARREGANDO --------------
-            // Este bloco é executado enquanto o app está buscando os dados no Firestore.
-            loading: () => const Center(child: SpinKitFadingCube(color: Colors.deepPurpleAccent)),
-
-            // -------------- ERRO --------------
-            // Este bloco é executado se a busca no Firestore falhar.
-            error: (error, stackTrace) => Center(child: Text('Erro ao carregar dados: $error')),
+        },
+        // Este bloco é executado enquanto o app está buscando os dados no Firestore.
+        loading: () => const Center(
+          child: SpinKitFadingCube(color: Colors.deepPurpleAccent),
         ),
-        );
-    }
+
+        // Este bloco é executado se a busca no Firestore falhar.
+        error: (error, stackTrace) =>
+            Center(child: Text('Erro ao carregar dados: $error')),
+      ),
+    );
+  }
 }
 
 // Widget auxiliar para a legenda do gráfico
 class Indicator extends StatelessWidget {
-    const Indicator({super.key, required this.color, required this.text});
-    final Color color;
-    final String text;
+  const Indicator({super.key, required this.color, required this.text});
+  final Color color;
+  final String text;
 
-    @override
-    Widget build(BuildContext context) {
-        return Row(
-            children: <Widget>[
-                Container(width: 16, height: 16, color: color),
-                const SizedBox(width: 4),
-                Text(text)
-            ],
-        );
-    }
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Container(width: 16, height: 16, color: color),
+        const SizedBox(width: 4),
+        Text(text),
+      ],
+    );
+  }
 }

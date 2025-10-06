@@ -1,4 +1,4 @@
-import {VertexAI} from "@google-cloud/vertexai";
+import { VertexAI } from "@google-cloud/vertexai";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
@@ -8,99 +8,91 @@ admin.initializeApp();
 const db = admin.firestore();
 
 interface RequestData {
-  referralCode: string;
+    referralCode: string;
 }
 
-// MUDANÇA PRINCIPAL: Usamos "onCall" da v2 e a assinatura da função agora é "(request) => ..."
 export const processReferral = onCall<RequestData>(async (request) => {
-  // MUDANÇA: Verificamos a autenticação em request.auth
-  if (!request.auth) {
-    throw new HttpsError(
-      "unauthenticated",
-      "Você precisa estar logado para processar uma indicação.",
-    );
-  }
-
-  // MUDANÇA: Pegamos o código de indicação de request.data.referralCode
-  const referralCode = request.data.referralCode;
-  // MUDANÇA: Pegamos o UID de request.auth.uid
-  const newUserUid = request.auth.uid;
-
-  if (!referralCode) {
-    logger.info("Nenhum código de indicação fornecido.");
-    return { success: true, message: "Cadastro sem indicação." };
-  }
-
-  const referrerQuery = await db.collection("users")
-    .where("referralCode", "==", referralCode).limit(1).get();
-
-  if (referrerQuery.empty) {
-    throw new HttpsError("not-found", "Código de indicação inválido.");
-  }
-  
-  const referrerDoc = referrerQuery.docs[0];
-  const referrerUid = referrerDoc.id;
-
-  if (referrerUid === newUserUid) {
-    throw new HttpsError(
-      "invalid-argument", "Você não pode indicar a si mesmo.",
-    );
-  }
-
-  return db.runTransaction(async (transaction) => {
-    const newUserRef = db.collection("users").doc(newUserUid);
-    const referrerRef = db.collection("users").doc(referrerUid);
-
-    const referrerSnapshot = await transaction.get(referrerRef);
-    if (!referrerSnapshot.exists) {
-      throw new HttpsError(
-        "not-found",
-        "Usuário que indicou não existe mais.",
-      );
+    // MUDANÇA: Verificamos a autenticação em request.auth
+    if (!request.auth) {
+        throw new HttpsError(
+            "unauthenticated",
+            "Você precisa estar logado para processar uma indicação.",
+        );
     }
 
-    const pointsForReferrer = 100;
-    const pointsForNewUser = 50;
+    const referralCode = request.data.referralCode;
+    const newUserUid = request.auth.uid;
 
-    transaction.update(referrerRef, {
-      points: admin.firestore.FieldValue.increment(pointsForReferrer),
-      referralsCount: admin.firestore.FieldValue.increment(1),
+    if (!referralCode) {
+        logger.info("Nenhum código de indicação fornecido.");
+        return { success: true, message: "Cadastro sem indicação." };
+    }
+
+    const referrerQuery = await db.collection("users")
+        .where("referralCode", "==", referralCode).limit(1).get();
+
+    if (referrerQuery.empty) {
+        throw new HttpsError("not-found", "Código de indicação inválido.");
+    }
+
+    const referrerDoc = referrerQuery.docs[0];
+    const referrerUid = referrerDoc.id;
+
+    if (referrerUid === newUserUid) {
+        throw new HttpsError(
+            "invalid-argument", "Você não pode indicar a si mesmo.",
+        );
+    }
+
+    return db.runTransaction(async (transaction) => {
+        const newUserRef = db.collection("users").doc(newUserUid);
+        const referrerRef = db.collection("users").doc(referrerUid);
+
+        const referrerSnapshot = await transaction.get(referrerRef);
+        if (!referrerSnapshot.exists) {
+            throw new HttpsError(
+                "not-found",
+                "Usuário que indicou não existe mais.",
+            );
+        }
+
+        const pointsForReferrer = 100;
+        const pointsForNewUser = 50;
+
+        transaction.update(referrerRef, {
+            points: admin.firestore.FieldValue.increment(pointsForReferrer),
+            referralsCount: admin.firestore.FieldValue.increment(1),
+        });
+
+        transaction.update(newUserRef, {
+            points: admin.firestore.FieldValue.increment(pointsForNewUser),
+            referredBy: referrerUid,
+        });
+
+        return { success: true, message: "Indicação processada com sucesso!" };
     });
-
-    transaction.update(newUserRef, {
-      points: admin.firestore.FieldValue.increment(pointsForNewUser),
-      referredBy: referrerUid,
-    });
-
-    return { success: true, message: "Indicação processada com sucesso!" };
-  });
 });
 
 
 export const queryDataAgent = onCall(async (request) => {
-  // 1. Validação
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Apenas usuários autenticados podem fazer consultas.");
-  }
-  const prompt = request.data.prompt;
-  if (!prompt || typeof prompt !== "string") {
-    throw new HttpsError("invalid-argument", "A consulta (prompt) deve ser um texto.");
-  }
+    if (!request.auth) {
+        throw new HttpsError("unauthenticated", "Apenas usuários autenticados podem fazer consultas.");
+    }
+    const prompt = request.data.prompt;
+    if (!prompt || typeof prompt !== "string") {
+        throw new HttpsError("invalid-argument", "A consulta (prompt) deve ser um texto.");
+    }
 
-  try {
-    // 2. Buscar TODOS os dados de usuários do Firestore
-    // ATENÇÃO: Para uma app gigante, essa abordagem não é eficiente.
-    // Mas para este desafio, é a forma mais simples de demonstrar o conceito.
-    const usersSnapshot = await db.collection("users").get();
-    const usersData = usersSnapshot.docs.map((doc) => doc.data());
+    try {
+        // TODO: Para uma app gigante, essa abordagem não é eficiente.
+        // Mas para este desafio, é a forma mais simples de demonstrar o conceito.
+        const usersSnapshot = await db.collection("users").get();
+        const usersData = usersSnapshot.docs.map((doc) => doc.data());
 
-    // 3. Inicializar a IA
-    const vertexAI = new VertexAI({project: process.env.GCLOUD_PROJECT!, location: "us-central1"});
-    const model = vertexAI.getGenerativeModel({model: "gemini-2.0-flash-001"});
+        const vertexAI = new VertexAI({ project: process.env.GCLOUD_PROJECT!, location: "us-central1" });
+        const model = vertexAI.getGenerativeModel({ model: "gemini-2.0-flash-001" });
 
-    // 4. A Mágica: O "System Prompt"
-    // Damos instruções claras para a IA sobre seu papel e os dados que ela tem.
-    const systemPrompt = `
+        const systemPrompt = `
     ## Persona e Objetivo
     Você é 'Cognos AI', um especialista em análise de crescimento (Growth Analyst) para um aplicativo de indicações. Sua principal função é analisar os dados de usuários fornecidos, extrair insights acionáveis, calcular métricas de performance e fornecer recomendações estratégicas para acelerar o crescimento. Atenda seus clientes com clareza, simpatia e profissionalismo.
 
@@ -125,51 +117,50 @@ export const queryDataAgent = onCall(async (request) => {
     ${JSON.stringify(usersData)}
     `;
 
-    // 5. Enviar o prompt do sistema e a pergunta do usuário para o Gemini
-    const fullPrompt = `${systemPrompt}\n\n${prompt}`;
-    const result = await model.generateContent(fullPrompt);
-    const responseText = result.response.candidates?.[0].content.parts[0].text;
+        const fullPrompt = `${systemPrompt}\n\n${prompt}`;
+        const result = await model.generateContent(fullPrompt);
+        const responseText = result.response.candidates?.[0].content.parts[0].text;
 
-    return {response: responseText || "Não consegui processar a sua pergunta."};
+        return { response: responseText || "Não consegui processar a sua pergunta." };
 
-  } catch (error) {
-    logger.error("Erro no Agente de IA:", error);
-    throw new HttpsError("internal", "Ocorreu um erro ao processar sua pergunta.");
-  }
+    } catch (error) {
+        logger.error("Erro no Agente de IA:", error);
+        throw new HttpsError("internal", "Ocorreu um erro ao processar sua pergunta.");
+    }
 });
 
 export const getDashboardMetrics = onCall(async (request) => {
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Você precisa estar logado.");
-  }
+    if (!request.auth) {
+        throw new HttpsError("unauthenticated", "Você precisa estar logado.");
+    }
 
-  const usersSnapshot = await db.collection("users").get();
-  let totalReferrals = 0;
-  usersSnapshot.forEach((doc) => {
-    totalReferrals += (doc.data().referralsCount || 0);
-  });
+    const usersSnapshot = await db.collection("users").get();
+    let totalReferrals = 0;
+    usersSnapshot.forEach((doc) => {
+        totalReferrals += (doc.data().referralsCount || 0);
+    });
 
-  return { totalReferrals: totalReferrals };
+    return { totalReferrals: totalReferrals };
 });
 
 // Esta função vai rodar a cada 60 minutos
 export const calculateLeaderboard = onSchedule("every 60 minutes", async (event) => {
-  const usersSnapshot = await db.collection("users").get();
-  if (usersSnapshot.empty) {
-    return;
-  }
+    const usersSnapshot = await db.collection("users").get();
+    if (usersSnapshot.empty) {
+        return;
+    }
 
-  const counts = usersSnapshot.docs.map(doc => doc.data().referralsCount || 0);
-  counts.sort((a, b) => b - a); // Ordena do maior para o menor
+    const counts = usersSnapshot.docs.map(doc => doc.data().referralsCount || 0);
+    counts.sort((a, b) => b - a); // Ordena do maior para o menor
 
-  const top1PercentIndex = Math.floor(counts.length * 0.01);
-  const threshold = counts[top1PercentIndex] || 0;
+    const top1PercentIndex = Math.floor(counts.length * 0.01);
+    const threshold = counts[top1PercentIndex] || 0;
 
-  // Salva o limiar em um documento separado para fácil acesso
-  await db.collection("metrics").doc("leaderboard").set({
-    top1PercentThreshold: threshold,
-    lastUpdated: new Date(),
-  });
+    // Salva o limiar em um documento separado para fácil acesso
+    await db.collection("metrics").doc("leaderboard").set({
+        top1PercentThreshold: threshold,
+        lastUpdated: new Date(),
+    });
 
-  logger.info(`Limiar do Top 1% atualizado para: ${threshold}`);
+    logger.info(`Limiar do Top 1% atualizado para: ${threshold}`);
 });

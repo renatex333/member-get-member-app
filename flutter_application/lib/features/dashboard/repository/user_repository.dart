@@ -15,4 +15,4 @@ class UserRepository {
     final doc = await _firestore.collection('users').doc(uid).get();
     return UserModel.fromMap(doc.data()!);
   }
-} 
+}
